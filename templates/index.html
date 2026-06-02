@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Metode Bagi Dua — Metode Numerik</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Syne (display) + DM Mono (monospace angka) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+
+  <script>
+    /* Konfigurasi Tailwind dengan palet warna kustom */
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            'display' : ['Syne', 'sans-serif'],
+            'mono'    : ['DM Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              950: '#0a0f1e',
+              925: '#0d1424',
+              900: '#0f172a',
+            },
+            indigo: {
+              450: '#6b78f5',
+            }
+          },
+          animation: {
+            'fade-up'    : 'fadeUp 0.5s ease-out forwards',
+            'fade-in'    : 'fadeIn 0.4s ease-out forwards',
+            'pulse-slow' : 'pulse 3s ease-in-out infinite',
+          },
+          keyframes: {
+            fadeUp: {
+              '0%'   : { opacity: '0', transform: 'translateY(16px)' },
+              '100%' : { opacity: '1', transform: 'translateY(0)' },
+            },
+            fadeIn: {
+              '0%'   : { opacity: '0' },
+              '100%' : { opacity: '1' },
+            },
+          },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ── Global Reset & Typografi Dasar ── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background-color: #0a0f1e;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Latar Belakang: Grid & Gradient ── */
+    .bg-grid {
+      background-image:
+        linear-gradient(rgba(99, 102, 241, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99, 102, 241, 0.06) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .glow-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Gaya Input Form ── */
+    .input-field {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: #e2e8f0;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+    .input-field:focus {
+      border-color: rgba(99, 102, 241, 0.7);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+      background: rgba(30, 41, 59, 0.95);
+    }
+    .input-field::placeholder { color: #475569; }
+
+    /* ── Kartu Kaca (Glassmorphism) ── */
+    .glass-card {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(99, 102, 241, 0.18);
+      border-radius: 16px;
+    }
+
+    /* ── Tombol Hitung ── */
+    .btn-hitung {
+      background: linear-gradient(135deg, #4f46e5, #6366f1, #818cf8);
+      background-size: 200% 200%;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-hitung:hover {
+      background-position: right center;
+      box-shadow: 0 0 30px rgba(99, 102, 241, 0.5);
+      transform: translateY(-1px);
+    }
+    .btn-hitung:active { transform: translateY(0); }
+
+    /* ── Tabel Iterasi ── */
+    .tabel-iterasi {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+    }
+
+    .tabel-iterasi thead th {
+      background: rgba(79, 70, 229, 0.25);
+      padding: 12px 14px;
+      text-align: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #a5b4fc;
+      border-bottom: 1px solid rgba(99, 102, 241, 0.3);
+      white-space: nowrap;
+    }
+    .tabel-iterasi thead th:first-child { border-radius: 10px 0 0 0; }
+    .tabel-iterasi thead th:last-child  { border-radius: 0 10px 0 0; }
+
+    .tabel-iterasi tbody tr {
+      transition: background 0.18s ease;
+      border-bottom: 1px solid rgba(99, 102, 241, 0.08);
+    }
+    .tabel-iterasi tbody tr:hover {
+      background: rgba(99, 102, 241, 0.1);
+    }
+    .tabel-iterasi tbody tr:last-child {
+      background: rgba(79, 70, 229, 0.12);
+    }
+    .tabel-iterasi tbody tr:last-child td {
+      color: #c7d2fe;
+      font-weight: 500;
+    }
+
+    .tabel-iterasi tbody td {
+      padding: 11px 14px;
+      text-align: center;
+      color: #94a3b8;
+    }
+
+    /* Kolom nomor iterasi */
+    .tabel-iterasi tbody td:first-child {
+      color: #818cf8;
+      font-weight: 500;
+    }
+
+    /* Nilai f(c) — diberi warna khusus */
+    .nilai-positif { color: #34d399; }
+    .nilai-negatif { color: #f87171; }
+    .nilai-nol     { color: #fbbf24; }
+
+    /* ── Badge Galat ── */
+    .badge-galat {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: rgba(251, 191, 36, 0.15);
+      color: #fbbf24;
+      font-size: 0.78rem;
+    }
+
+    /* ── Kartu Ringkasan Akar ── */
+    .kartu-akar {
+      background: linear-gradient(135deg,
+        rgba(79, 70, 229, 0.25) 0%,
+        rgba(99, 102, 241, 0.1) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .nilai-akar {
+      font-family: 'DM Mono', monospace;
+      font-size: 2.8rem;
+      font-weight: 500;
+      background: linear-gradient(135deg, #a5b4fc, #818cf8, #c7d2fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+
+    /* ── Scrollbar kustom untuk tabel ── */
+    .tabel-wrapper {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(99, 102, 241, 0.15);
+    }
+    .tabel-wrapper::-webkit-scrollbar { height: 6px; }
+    .tabel-wrapper::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    .tabel-wrapper::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.4);
+      border-radius: 3px;
+    }
+
+    /* ── Placeholder kosong ── */
+    .placeholder-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 32px;
+      text-align: center;
+      gap: 16px;
+      opacity: 0.5;
+    }
+
+    /* ── Animasi stagger untuk baris tabel ── */
+    .tabel-iterasi tbody tr {
+      opacity: 0;
+      animation: fadeUp 0.35s ease-out forwards;
+    }
+    {% for i in range(1, 101) %}
+    .tabel-iterasi tbody tr:nth-child({{ i }}) {
+      animation-delay: {{ i * 0.05 }}s;
+    }
+    {% endfor %}
+
+    /* ── Pesan Alert ── */
+    .alert-error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: #fca5a5;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .alert-sukses {
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      border-radius: 10px;
+      padding: 12px 18px;
+      color: #6ee7b7;
+      font-size: 0.875rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ── Label Tag Persamaan ── */
+    .tag-persamaan {
+      display: inline-block;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      color: #a5b4fc;
+    }
+
+    /* ── Stat mini di kartu ringkasan ── */
+    .stat-chip {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body class="bg-grid">
+
+  <!-- Orb cahaya latar belakang dekoratif -->
+  <div class="glow-orb w-96 h-96 bg-indigo-600 opacity-20 top-[-80px] left-[-80px]"></div>
+  <div class="glow-orb w-80 h-80 bg-purple-700 opacity-15 bottom-0 right-0"></div>
+
+  <!-- ══════════════════════════════════════════════════════
+       HEADER APLIKASI
+  ══════════════════════════════════════════════════════ -->
+  <header class="relative z-10 border-b border-indigo-900/40 bg-slate-950/60 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Ikon logo sigma -->
+        <div class="w-9 h-9 rounded-lg bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center">
+          <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5 text-indigo-400" stroke="currentColor" stroke-width="2">
+            <path d="M18 4H6l6 8-6 8h12" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display font-700 text-white text-base leading-tight">Metode Bagi Dua</h1>
+          <p class="text-xs text-slate-500 leading-none">Bisection Method Calculator</p>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-2">
+        <span class="text-xs text-slate-500 font-mono">f(x) = x³ − 5x + 1</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-slow"></span>
+        <span class="text-xs text-emerald-400 font-mono">aktif</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════
+       KONTEN UTAMA
+  ══════════════════════════════════════════════════════ -->
+  <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8">
+
+    <!-- Judul Halaman -->
+    <div class="mb-8 animate-fade-up">
+      <p class="text-xs text-indigo-400 font-mono uppercase tracking-widest mb-1">Metode Numerik — Teknik Informatika</p>
+      <h2 class="font-display font-800 text-3xl sm:text-4xl text-white leading-tight">
+        Kalkulator <span class="text-indigo-400">Metode Bagi Dua</span>
+      </h2>
+      <p class="text-slate-400 text-sm mt-2 max-w-xl">
+        Mencari akar persamaan non-linear menggunakan algoritma pembagian interval berulang
+        dengan penampilan proses iterasi secara lengkap.
+      </p>
+    </div>
+
+    <!-- ══ TATA LETAK DUA KOLOM UTAMA ══ -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+      <!-- ─────────────────────────────────────────────
+           KOLOM KIRI: Form Input (2 dari 5 kolom)
+      ───────────────────────────────────────────── -->
+      <aside class="lg:col-span-2 space-y-5 animate-fade-up" style="animation-delay:0.1s">
+
+        <!-- Kartu Persamaan -->
+        <div class="glass-card p-5">
+          <p class="text-xs text-slate-500 uppercase tracking-widest font-mono mb-3">Persamaan Target</p>
+          <div class="tag-persamaan text-center w-full text-lg">
+            f(x) = x³ − 5x + 1
+          </div>
+          <p class="text-xs text-slate-500 text-center mt-3">
+            Akar persamaan ini dicari pada interval [a, b] yang diberikan.
+          </p>
+        </div>
+
+        <!-- Kartu Form Input -->
+        <div class="glass-card p-6">
+          <div class="flex items-center gap-2 mb-5">
+            <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
+            <h3 class="font-display font-700 text-white text-base">Parameter Input</h3>
+          </div>
+
+          <!-- Form POST ke /hitung -->
+          <form action="/hitung" method="POST" novalidate class="space-y-5" id="form-bisection">
+
+            <!-- Input: Batas Bawah (a) -->
+            <div>
+              <label for="batas_bawah" class="block text-xs text-slate-400 font-mono mb-1.5">
+                Batas Bawah <span class="text-indigo-400">a</span>
+              </label>
+              <input
+                type="number"
+                step="any"
+                id="batas_bawah"
+                name="batas_bawah"
+                class="input-field"
+                placeholder="contoh: 0"
+                value="{{ nilai_form.batas_bawah if nilai_form else 0 }}"
+                required
+              />
+              <p class="text-xs text-slate-600 mt-1">Ujung kiri interval pencarian akar</p>
+            </div>
+
+            <!-- Input: Batas Atas (b) -->
+            <div>
+              <label for="batas_atas" class="block text-xs text-slate-400 font-mono mb-1.5">
+                Batas Atas <span class="text-indigo-400">b</span>
+              </label>
+              <input
+                type="number"
+                step="any"
+                id="batas_atas"
+                name="batas_atas"
+                class="input-field"
+                placeholder="contoh: 1"
+                value="{{ nilai_form.batas_atas if nilai_form else 1 }}"
+                required
+              />
+              <p class="text-xs text-slate-600 mt-1">Ujung kanan interval pencarian akar</p>
+            </div>
+
+            <!-- Input: Jumlah Iterasi -->
+            <div>
+              <label for="max_iterasi" class="block text-xs text-slate-400 font-mono mb-1.5">
+                Jumlah Iterasi <span class="text-slate-500">(maks. 100)</span>
+              </label>
+              <input
+                type="number"
+                step="1"
+                min="1"
+                max="100"
+                id="max_iterasi"
+                name="max_iterasi"
+                class="input-field"
+                placeholder="contoh: 5"
+                value="{{ nilai_form.max_iterasi if nilai_form else 5 }}"
+                required
+              />
+              <p class="text-xs text-slate-600 mt-1">Banyaknya pembagian interval yang dilakukan</p>
+            </div>
+
+            <!-- Divider -->
+            <div class="border-t border-slate-800 my-1"></div>
+
+            <!-- Syarat Teorema Bisection -->
+            <div class="bg-amber-950/30 border border-amber-800/30 rounded-lg p-3">
+              <p class="text-xs text-amber-400 font-mono font-500 mb-0.5">⚠ Syarat Teorema Bisection</p>
+              <p class="text-xs text-amber-700">
+                Pastikan f(a) × f(b) &lt; 0 agar akar terjamin ada di dalam interval [a, b].
+              </p>
+            </div>
+
+            <!-- Tombol Hitung -->
+            <button
+              type="submit"
+              class="btn-hitung w-full py-3 px-6 rounded-xl font-display font-700 text-white text-sm tracking-wide"
+              id="btn-submit"
+            >
+              <span id="teks-tombol">Hitung Sekarang →</span>
+            </button>
+
+            <!-- Tombol Reset -->
+            <a href="/"
+               class="block text-center text-xs text-slate-500 hover:text-indigo-400 transition-colors py-1">
+              ↺ Reset ke nilai bawaan
+            </a>
+
+          </form>
+        </div>
+
+        <!-- Kartu Info Algoritma -->
+        <div class="glass-card p-5">
+          <p class="text-xs text-slate-500 uppercase tracking-widest font-mono mb-3">Cara Kerja Algoritma</p>
+          <ol class="space-y-2.5">
+            <li class="flex gap-3 text-xs text-slate-400">
+              <span class="text-indigo-500 font-mono font-500 shrink-0">01</span>
+              Hitung titik tengah <span class="text-slate-300 font-mono mx-1">c = (a+b)/2</span>
+            </li>
+            <li class="flex gap-3 text-xs text-slate-400">
+              <span class="text-indigo-500 font-mono font-500 shrink-0">02</span>
+              Evaluasi <span class="text-slate-300 font-mono mx-1">f(a), f(b), f(c)</span>
+            </li>
+            <li class="flex gap-3 text-xs text-slate-400">
+              <span class="text-indigo-500 font-mono font-500 shrink-0">03</span>
+              Jika f(a)·f(c) &lt; 0, maka b = c; sebaliknya a = c
+            </li>
+            <li class="flex gap-3 text-xs text-slate-400">
+              <span class="text-indigo-500 font-mono font-500 shrink-0">04</span>
+              Ulangi hingga jumlah iterasi tercapai
+            </li>
+          </ol>
+        </div>
+      </aside>
+
+      <!-- ─────────────────────────────────────────────
+           KOLOM KANAN: Hasil & Tabel (3 dari 5 kolom)
+      ───────────────────────────────────────────── -->
+      <section class="lg:col-span-3 space-y-5">
+
+        <!-- ══ PESAN ERROR ══ -->
+        {% if pesan_error %}
+        <div class="alert-error animate-fade-up">
+          <span class="shrink-0 mt-0.5">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+            </svg>
+          </span>
+          <div>
+            <p class="font-600 text-red-300 text-sm mb-0.5">Validasi Gagal</p>
+            <p>{{ pesan_error }}</p>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- ══ PESAN SUKSES ══ -->
+        {% if pesan_sukses %}
+        <div class="alert-sukses animate-fade-in">
+          <svg class="w-4 h-4 shrink-0 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          <span>{{ pesan_sukses }}</span>
+        </div>
+        {% endif %}
+
+        <!-- ══ KARTU RINGKASAN AKAR (Tampil jika ada hasil) ══ -->
+        {% if hasil %}
+        <div class="animate-fade-up" style="animation-delay:0.05s">
+          <div class="kartu-akar">
+            <p class="text-xs text-indigo-400 font-mono uppercase tracking-widest mb-3">Akar Aproksimasi Ditemukan</p>
+            <div class="nilai-akar mb-1">x ≈ {{ hasil.akar }}</div>
+            <p class="text-slate-400 text-sm font-mono mt-2">f({{ hasil.akar }}) ≈ 0</p>
+
+            <!-- Statistik ringkasan -->
+            <div class="grid grid-cols-3 gap-3 mt-5">
+              <div class="stat-chip">
+                <p class="text-xs text-slate-500 mb-1">Total Iterasi</p>
+                <p class="text-lg font-display font-700 text-white">{{ hasil.total_iterasi }}</p>
+              </div>
+              <div class="stat-chip">
+                <p class="text-xs text-slate-500 mb-1">Galat Akhir</p>
+                <p class="text-base font-mono text-amber-400">
+                  {% if hasil.galat_akhir %}
+                    {{ hasil.galat_akhir }}%
+                  {% else %}
+                    —
+                  {% endif %}
+                </p>
+              </div>
+              <div class="stat-chip">
+                <p class="text-xs text-slate-500 mb-1">Status</p>
+                <p class="text-sm font-mono text-emerald-400">Konvergen</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ TABEL ITERASI LENGKAP ══ -->
+        <div class="glass-card p-5 animate-fade-up" style="animation-delay:0.1s">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
+              <h3 class="font-display font-700 text-white text-base">Tabel Proses Iterasi</h3>
+            </div>
+            <span class="text-xs font-mono text-slate-500 bg-slate-800/60 px-2.5 py-1 rounded-full border border-slate-700/50">
+              {{ hasil.total_iterasi }} baris
+            </span>
+          </div>
+
+          <!-- Keterangan kolom -->
+          <p class="text-xs text-slate-500 mb-4 font-mono">
+            Semua nilai dibulatkan ke 5 angka desimal. Baris terakhir = hasil aproksimasi akhir.
+          </p>
+
+          <div class="tabel-wrapper">
+            <table class="tabel-iterasi">
+              <thead>
+                <tr>
+                  <th>Iter.</th>
+                  <th>Batas a</th>
+                  <th>Batas b</th>
+                  <th>Titik c</th>
+                  <th>f(a)</th>
+                  <th>f(b)</th>
+                  <th>f(c)</th>
+                  <th>Galat |ea| (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for baris in hasil.tabel_iterasi %}
+                <tr>
+                  <!-- Nomor Iterasi -->
+                  <td>{{ baris.iterasi }}</td>
+
+                  <!-- Batas a -->
+                  <td class="font-mono">{{ baris.batas_a }}</td>
+
+                  <!-- Batas b -->
+                  <td class="font-mono">{{ baris.batas_b }}</td>
+
+                  <!-- Titik Tengah c (highlight khusus) -->
+                  <td class="text-indigo-300 font-mono font-500">{{ baris.titik_c }}</td>
+
+                  <!-- f(a) -->
+                  <td class="font-mono {% if baris.f_a > 0 %}nilai-positif{% elif baris.f_a < 0 %}nilai-negatif{% else %}nilai-nol{% endif %}">
+                    {{ baris.f_a }}
+                  </td>
+
+                  <!-- f(b) -->
+                  <td class="font-mono {% if baris.f_b > 0 %}nilai-positif{% elif baris.f_b < 0 %}nilai-negatif{% else %}nilai-nol{% endif %}">
+                    {{ baris.f_b }}
+                  </td>
+
+                  <!-- f(c) -->
+                  <td class="font-mono {% if baris.f_c > 0 %}nilai-positif{% elif baris.f_c < 0 %}nilai-negatif{% else %}nilai-nol{% endif %}">
+                    {{ baris.f_c }}
+                  </td>
+
+                  <!-- Galat Mutlak -->
+                  <td>
+                    {% if baris.galat_mutlak == '-' %}
+                      <span class="text-slate-600 font-mono text-xs italic">—</span>
+                    {% else %}
+                      <span class="badge-galat">{{ baris.galat_mutlak }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Legenda warna -->
+          <div class="flex flex-wrap items-center gap-4 mt-4 pt-4 border-t border-slate-800">
+            <p class="text-xs text-slate-600 font-mono">Legenda f(x):</p>
+            <span class="flex items-center gap-1.5 text-xs">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span class="text-slate-500">Positif</span>
+            </span>
+            <span class="flex items-center gap-1.5 text-xs">
+              <span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span>
+              <span class="text-slate-500">Negatif</span>
+            </span>
+            <span class="flex items-center gap-1.5 text-xs">
+              <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+              <span class="text-slate-500">Nol (akar tepat)</span>
+            </span>
+            <span class="flex items-center gap-1.5 text-xs">
+              <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+              <span class="text-slate-500">Titik tengah c</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- ══ STATE KOSONG (Tampil jika BELUM ada hasil) ══ -->
+        {% else %}
+        <div class="glass-card animate-fade-up" style="animation-delay:0.15s">
+          <div class="placeholder-state">
+            <!-- Ikon placeholder -->
+            <div class="w-16 h-16 rounded-2xl bg-indigo-900/30 border border-indigo-800/30 flex items-center justify-center">
+              <svg class="w-8 h-8 text-indigo-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5M9 11.25v1.5M12 9v3.75m3-6v6"/>
+              </svg>
+            </div>
+            <div>
+              <p class="font-display font-700 text-slate-400 text-base">Belum Ada Hasil</p>
+              <p class="text-slate-600 text-sm mt-1">
+                Isi parameter di sebelah kiri, lalu klik <span class="text-indigo-600">"Hitung Sekarang"</span>
+                untuk melihat proses iterasi dan akar persamaan.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-700">
+              <span class="font-mono">a = 0</span>
+              <span>·</span>
+              <span class="font-mono">b = 1</span>
+              <span>·</span>
+              <span class="font-mono">iterasi = 5</span>
+              <span>→</span>
+              <span class="font-mono text-indigo-700">siap dihitung</span>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+      </section>
+    </div>
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════
+       FOOTER
+  ══════════════════════════════════════════════════════ -->
+  <footer class="relative z-10 border-t border-slate-900 mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p class="text-xs text-slate-700 font-mono">
+        Metode Bagi Dua — Tugas Metode Numerik · Teknik Informatika
+      </p>
+      <p class="text-xs text-slate-700 font-mono">
+        f(x) = x³ − 5x + 1 · Interval [0, 1]
+      </p>
+    </div>
+  </footer>
+
+  <!-- ══════════════════════════════════════════════════════
+       JAVASCRIPT KLIEN: Loading state tombol submit
+  ══════════════════════════════════════════════════════ -->
+  <script>
+    /**
+     * Tambahkan loading state pada tombol submit agar pengguna tahu
+     * bahwa proses sedang berjalan (UX improvement).
+     */
+    document.getElementById('form-bisection').addEventListener('submit', function () {
+      const tombol = document.getElementById('btn-submit');
+      const teks   = document.getElementById('teks-tombol');
+
+      tombol.disabled = true;
+      tombol.style.opacity = '0.7';
+      teks.textContent = 'Menghitung…';
+    });
+  </script>
+
+</body>
+</html>
